@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import type { RefObject } from 'react'
 
-import { useIsomorphicLayoutEffect } from '@hooks'
+import useIsomorphicLayoutEffect from './useIsomorphicLayoutEffect'
 
 // MediaQueryList Event based useEventListener interface
 export function useEventListener<K extends keyof MediaQueryListEventMap>(

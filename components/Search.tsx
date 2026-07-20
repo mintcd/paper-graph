@@ -2,18 +2,16 @@
 
 import { useRef, useState } from 'react';
 import {
-  searchFromSemanticScholar,
-  fetchFromSemanticScholar,
-  addToNotionDatabase,
-  updateNotionPage,
-  fetchNotionBlock,
+  searchOpenAlexPapers,
+  fetchOpenAlexPaper,
+  addPaper,
 } from '../utils/utils';
-import { SearchIcon } from './icons';
+import { CloseIcon, SearchIcon } from './icons';
 import Loading from '../components/Loading';
 import useClickOutside from '../hooks/useClickOutside';
 
 type Suggestion = {
-  scid: string;
+  openalexid: string;
   title: string;
   authorsYear: string;
 };
@@ -35,7 +33,9 @@ export default function Search({
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setModalOpen(false));
 
-  const knownIds = new Set(knownPapers.map(p => p.id))
+  const knownIds = new Set(
+    knownPapers.flatMap((p) => [p.id, p.openalexid].filter(Boolean))
+  );
 
   async function handleSearch() {
     if (!query.trim()) {
@@ -44,121 +44,135 @@ export default function Search({
     }
     setSearched(true);
     setLoading(true);
-    const data = await searchFromSemanticScholar(query);
-    setSuggestions(data);
-    setLoading(false);
+    try {
+      const data = await searchOpenAlexPapers(query);
+      setSuggestions(data);
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleSelect(id: string) {
     if (knownIds.has(id)) return;
 
-    setQuery('');
-    setSuggestions([]);
-    setModalOpen(false);
-    setStatus('Fetching paper...');
-    const paper = await fetchFromSemanticScholar(id);
+    try {
+      setQuery('');
+      setSuggestions([]);
+      setModalOpen(false);
+      setStatus('Fetching paper...');
+      const paper = await fetchOpenAlexPaper(id, { includeRelated: false });
 
-    setStatus('Adding paper to database...');
-    const returnedPaper = await addToNotionDatabase(paper) as Paper
-    if (!returnedPaper) {
-      setStatus('Failed to add paper to database.');
-      return;
+      setStatus('Adding paper to database...');
+      const returnedPaper = await addPaper(paper) as Paper;
+      if (!returnedPaper) {
+        setStatus('Failed to add paper to database.');
+        return;
+      }
+
+      onSelect(returnedPaper);
+      setStatus('');
+      setModalOpen(false);
+    } catch (error) {
+      console.error('Failed to add paper', error);
+      setStatus(error instanceof Error ? error.message : 'Failed to add paper to database.');
     }
-
-    returnedPaper.authors = paper.authors
-    returnedPaper.references = []
-    returnedPaper.citations = []
-
-
-    setStatus('Adjusting links...')
-    const referencesScidSet = new Set(paper.references?.map(ref => ref.scid))
-    const citationsScidSet = new Set(paper.citations?.map(ref => ref.scid))
-    for (const notionPaper of knownPapers) {
-      if (notionPaper.citationScids === undefined || notionPaper.referenceScids === undefined) {
-        const fetchedPaper = await fetchNotionBlock(notionPaper.id)
-        notionPaper.abstract = fetchedPaper.abstract
-        notionPaper.citationScids = fetchedPaper.citationScids
-        notionPaper.referenceScids = fetchedPaper.referenceScids
-      }
-
-      if (referencesScidSet.has(notionPaper.scid)
-        || notionPaper.citationScids?.includes(paper.scid)) {
-        await updateNotionPage(notionPaper.id, {
-          citations: [...(notionPaper.citations ?? []), { id: returnedPaper.id }],
-        })
-        returnedPaper.references?.push({ id: notionPaper.id } as any)
-      }
-      if (citationsScidSet.has(notionPaper.scid)
-        || notionPaper.referenceScids?.includes(paper.scid)) {
-        await updateNotionPage(notionPaper.id, {
-          references: [...(notionPaper.references ?? []), { id: returnedPaper.id }],
-        })
-        returnedPaper.citations?.push({ id: notionPaper.id } as any)
-      }
-    }
-
-    onSelect(returnedPaper);
-    knownIds.add(paper.id);
-    knownPapers.push(returnedPaper);
-
-    setStatus('');
-    setModalOpen(false);
   }
 
   return (
     <>
-      <div className='search flex items-center justify-between w-full'>
+      <div className="search flex w-full flex-col gap-3">
         <button
           onClick={() => setModalOpen(true)}
-          className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
+          className="flex h-10 w-full items-center justify-center gap-2 border border-slate-300 bg-slate-950 px-3 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800"
         >
-          <SearchIcon className="w-5 h-5 text-gray-700" />
+          <SearchIcon className="h-5 w-5" />
+          <span>Add paper</span>
         </button>
-        <span>
-          {status}
-        </span>
+        {status && (
+          <div className="border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
+            {status}
+          </div>
+        )}
       </div>
 
 
       {modalOpen && (
-        <div className="fixed inset-0 z-200 bg-black/40 flex items-center justify-center">
-          <div ref={ref} className="bg-white rounded-lg shadow-lg w-[50%] p-4 relative">
-            <h2 className="text-lg font-semibold mb-1">Search Paper</h2>
-            <input
-              type="search"
-              value={query}
-              placeholder="Type paper title and press Enter..."
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              className="border p-2 w-full rounded mb-2 text-[20px]"
-              autoFocus
-            />
+        <div className="fixed inset-0 z-200 flex items-center justify-center bg-slate-950/45 p-4">
+          <div ref={ref} className="relative w-full max-w-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-950">Search papers</h2>
+                <div className="text-xs text-slate-500">{knownPapers.length} papers in graph</div>
+              </div>
+              <button
+                className="flex h-8 w-8 items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close"
+              >
+                <CloseIcon size={20} />
+              </button>
+            </div>
 
-            {loading
-              ? <Loading />
-              : suggestions.length === 0 && query.trim() !== '' ? (
-                searched && <p className="text-sm text-gray-500 mt-2">No results</p>
-              ) : (
-                <ul className=" max-h-60 overflow-auto">
-                  {suggestions.map((s) => (
-                    <li
-                      key={s.scid}
-                      className={`p-2 ${knownIds.has(s.scid)
-                        ? 'bg-gray-100 text-gray-400 cursor-default'
-                        : 'hover:bg-blue-100 cursor-pointer'
-                        } border-b-[1px] border-b-gray-200`}
-                      onClick={() => !knownIds.has(s.scid) && handleSelect(s.scid)}
-                    >
-                      <div className='text-[14px]'>
-                        {s.title}
-                      </div>
-                      <div className='text-[12px]'>
-                        {s.authorsYear}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="p-4">
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSearch();
+                }}
+              >
+                <div className="flex min-w-0 flex-1 items-center border border-slate-300 bg-white px-3 focus-within:border-slate-500">
+                  <SearchIcon className="mr-2 h-5 w-5 shrink-0 text-slate-400" />
+                  <input
+                    type="search"
+                    value={query}
+                    placeholder="Paper title, DOI, or topic"
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                    autoFocus
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="h-11 border border-slate-950 bg-slate-950 px-4 text-sm font-medium text-white transition hover:bg-slate-800"
+                >
+                  Search
+                </button>
+              </form>
+
+              <div className="mt-4 max-h-[380px] overflow-auto border border-slate-200">
+                {loading
+                  ? <div className="flex h-24 items-center justify-center"><Loading /></div>
+                  : suggestions.length === 0 && query.trim() !== '' ? (
+                    searched && <p className="px-4 py-6 text-sm text-slate-500">No results</p>
+                  ) : suggestions.length === 0 ? (
+                    <p className="px-4 py-6 text-sm text-slate-500">Start a search to add papers.</p>
+                  ) : (
+                    <ul>
+                      {suggestions.map((s) => {
+                        const isKnown = knownIds.has(s.openalexid);
+                        return (
+                          <li
+                            key={s.openalexid}
+                            className={`border-b border-slate-200 px-4 py-3 last:border-b-0 ${isKnown
+                              ? 'cursor-default bg-slate-50 text-slate-400'
+                              : 'cursor-pointer bg-white transition hover:bg-blue-50'
+                              }`}
+                            onClick={() => !isKnown && handleSelect(s.openalexid)}
+                          >
+                            <div className="text-sm font-medium text-slate-900">
+                              {s.title}
+                            </div>
+                            <div className="mt-1 text-xs text-slate-500">
+                              {isKnown ? 'Already in graph' : s.authorsYear}
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+              </div>
+            </div>
           </div>
         </div>
       )}

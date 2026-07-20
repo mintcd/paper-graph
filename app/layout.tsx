@@ -1,10 +1,11 @@
 import { ReactNode, StrictMode } from 'react';
 import '../styles/global.css';
+import { SyncEngineProvider } from '../core/persistence';
 
 
 export const metadata = {
-  title: 'Study Space',
-  description: 'Notes in Philosophy, Mathematics and Computer Science',
+  title: 'Paper Graph',
+  description: 'Paper Graph is a web application for visualizing and exploring academic papers and their relationships.',
 };
 
 export default function RootLayout({ children }: {
@@ -13,9 +14,11 @@ export default function RootLayout({ children }: {
   return (
     <StrictMode>
       <html lang="en">
-        <body className="bg-white text-[14px] text-gray-600">
-          <main className="mt-4 mx-2 sm:mx-10">
-            {children}
+        <body className="bg-slate-50 text-[14px] text-slate-700 antialiased">
+          <main className="min-h-screen">
+            <SyncEngineProvider>
+              {children}
+            </SyncEngineProvider>
           </main>
         </body>
       </html>

@@ -51,7 +51,7 @@ export default function Dropdown({ children }: DropdownProps) {
 
   return (
     <DropdownContext.Provider value={{ isOpen, handleToggle }}>
-      <div className="drop-down" ref={dropdownRef}>
+      <div className="drop-down relative inline-block" ref={dropdownRef}>
         {children}
       </div>
     </DropdownContext.Provider>
@@ -93,7 +93,7 @@ Dropdown.Content = function Content({ children }: ContentProps) {
 
   return (
     <div
-      className={`absolute z-[10] mt-1 w-fit
+      className={`absolute right-0 z-[10] mt-1 w-fit
         transition-all duration-300 ease-out ${isOpen ? 'translate-y-0 opacity-100' : 'translate-y-[-10px] opacity-0 pointer-events-none'}`}
     >
       {children}

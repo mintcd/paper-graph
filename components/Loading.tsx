@@ -3,7 +3,7 @@
 export default function Loading({ size = 20 }: { size?: number }) {
   return (
     <div className="flex items-center justify-center">
-      {/* <svg
+      <svg
         className="animate-spin text-gray-500"
         style={{ width: size, height: size }}
         viewBox="0 0 24 24"
@@ -22,7 +22,7 @@ export default function Loading({ size = 20 }: { size?: number }) {
           fill="currentColor"
           d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
         />
-      </svg> */}
+      </svg>
     </div>
   );
 }

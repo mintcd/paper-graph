@@ -1,7 +1,7 @@
 'use client';
 import Dropdown from '../components/Dropdown';
 import { ArrowDownIcon, ArrowDownUpIcon, ArrowLeftIcon, ArrowUpIcon } from './icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import PaperDetail from './PaperDetail';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -32,106 +32,131 @@ export default function PaperList({ papers,
   }
   >({ open: false, field: 'title', direction: 'asc' })
 
-  const sortedPapers = papers.sort((a, b) => {
+  const sortedPapers = useMemo(() => {
     const field = sort.field;
     const dir = sort.direction === 'asc' ? 1 : -1;
 
-    const aValue = a[field] ?? '';
-    const bValue = b[field] ?? '';
+    return [...papers].sort((a, b) => {
+      const aValue = a[field] ?? '';
+      const bValue = b[field] ?? '';
 
-    if (typeof aValue === 'string' && typeof bValue === 'string') {
-      return aValue.localeCompare(bValue) * dir;
-    }
-    if (typeof aValue === 'number' && typeof bValue === 'number') {
-      return (aValue - bValue) * dir;
-    }
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return aValue.localeCompare(bValue) * dir;
+      }
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return (aValue - bValue) * dir;
+      }
 
-    return 0; // fallback
-  });
+      return 0;
+    });
+  }, [papers, sort.direction, sort.field]);
 
   return (
-    <div className='paper-list overflow-y-scroll max-h-[80vh] shadow-sm pr-[4px] mt-3'>
+    <div className="paper-list min-h-0 flex-1 overflow-hidden">
       <AnimatePresence mode="wait">
         {!clickedPaper ? (
           <motion.div
             key="paper-list"
+            className="flex h-full min-h-0 flex-col"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.1 }}
           >
-            <div className={`paper-list-options flex items-center justify-between`}>
-              <span className='font-semibold'>
-                {papers.length} documents
-              </span>
-              <span className='sort-filter flex items-center gap-2 mx-2'>
+            <div className="paper-list-options flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <div>
+                <div className="text-xs font-semibold uppercase text-slate-500">Library</div>
+                <div className="text-sm font-medium text-slate-950">{papers.length} documents</div>
+              </div>
+              <div className="sort-filter flex items-center gap-2">
                 <Dropdown>
                   <Dropdown.Toggler>
-                    <ArrowDownUpIcon
-                      size={18}
-                      onClick={() => setSort(prev => ({ ...prev, open: !prev.open }))}
-                      className='cursor-pointer'
-                    />
+                    <button className="flex h-8 w-8 items-center justify-center border border-slate-200 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
+                      <ArrowDownUpIcon size={17} />
+                    </button>
                   </Dropdown.Toggler>
                   <Dropdown.Content>
-                    <div className='flex items-center border-2 bg-white rounded-md'>
-                      <span className={`sort-fields mr-10px`}>
+                    <div className="flex min-w-[220px] items-center gap-2 border border-slate-200 bg-white p-2 shadow-lg">
+                      <div className="flex flex-1 items-center gap-1">
                         {Object.entries(FIELDS).map(([key, value]) => (
-                          <span className={`mr-2 py-[2px] px-[4px] ${sort.field === key ? 'bg-blue-200' : ''} cursor-pointer`} key={key} onClick={() => setSort(prev => ({
-                            ...prev,
-                            field: key as 'title' | 'year' | 'citationCount'
-                          }))}>
+                          <button
+                            type="button"
+                            className={`px-2 py-1 text-xs ${sort.field === key ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                            key={key}
+                            onClick={() => setSort(prev => ({
+                              ...prev,
+                              field: key as 'title' | 'year' | 'citationCount'
+                            }))}
+                          >
                             {value}
-                          </span>
+                          </button>
                         ))}
-                      </span>
-                      <span className='sort-order flex items-center gap-[2px] cursor-pointer'>
+                      </div>
+                      <button
+                        type="button"
+                        className="flex h-7 w-7 items-center justify-center border border-slate-200 text-slate-600 hover:bg-slate-100"
+                        onClick={() => setSort(prev => ({ ...prev, direction: prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                      >
                         {sort.direction === 'asc'
-                          ? <ArrowUpIcon size={20} onClick={() => setSort(prev => ({ ...prev, direction: 'desc' }))} />
-                          : <ArrowDownIcon size={20} onClick={() => setSort(prev => ({ ...prev, direction: 'asc' }))} />
+                          ? <ArrowUpIcon size={20} />
+                          : <ArrowDownIcon size={20} />
                         }
-
-                      </span>
-
+                      </button>
                     </div>
                   </Dropdown.Content>
                 </Dropdown>
-              </span>
-            </div>
-            {sortedPapers.map((paper) => (
-              <div
-                key={paper.id}
-                className={`p-3
-                ${hoveredNode?.id === paper.id ? 'bg-gray-100' : 'bg-white'} 
-                cursor-pointer border-b-gray-300 border-b-[1px]`}
-                onMouseOver={() => onHover(paper)}
-                onMouseLeave={() => onHover(null)}
-                onClick={() => onClick(paper)}
-              >
-                <div className="text-sm">
-                  {paper.title}
-                </div>
-                <div>
-                  {(paper.tags ?? []).map((tag) =>
-                    <span key={tag.name} style={{ backgroundColor: tag.color }}
-                      className='mt-2 mr-1 p-1 text-[10px] rounded-sm text-white opacity-60'>
-                      {tag.name}
-                    </span>)}
-                </div>
               </div>
-            ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {sortedPapers.map((paper) => (
+                <button
+                  type="button"
+                  key={paper.id}
+                  className={`w-full border-b border-slate-200 px-4 py-3 text-left transition ${hoveredNode?.id === paper.id
+                    ? 'bg-blue-50'
+                    : 'bg-white hover:bg-slate-50'
+                    }`}
+                  onMouseEnter={() => onHover(paper)}
+                  onMouseLeave={() => onHover(null)}
+                  onClick={() => onClick(paper)}
+                >
+                  <div className="text-sm font-medium leading-snug text-slate-950">
+                    {paper.title || 'Untitled paper'}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                    {paper.year && <span>{paper.year}</span>}
+                    {typeof paper.citationCount === 'number' && (
+                      <span>{paper.citationCount.toLocaleString()} citations</span>
+                    )}
+                  </div>
+                </button>
+              ))}
+              {sortedPapers.length === 0 && (
+                <div className="px-4 py-8 text-sm text-slate-500">
+                  No papers in this graph.
+                </div>
+              )}
+            </div>
           </motion.div>
         ) : (
           <motion.div
             key="paper-detail"
+            className="flex h-full min-h-0 flex-col"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.1 }}
           >
-            <div>
-              <ArrowLeftIcon size={25} onClick={() => onClick(null)}
-                className='cursor-pointer hover:bg-gray-200 rounded-full' />
+            <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-3">
+              <button
+                type="button"
+                className="flex h-8 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
+                onClick={() => onClick(null)}
+                aria-label="Back to paper list"
+              >
+                <ArrowLeftIcon size={24} />
+              </button>
+              <span className="ml-2 text-xs font-semibold uppercase text-slate-500">Paper detail</span>
             </div>
             <PaperDetail paper={clickedPaper} />
           </motion.div>

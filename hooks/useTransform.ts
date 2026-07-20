@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
 
+type Coordinate = {
+  x: number;
+  y: number;
+};
+
 export default function useTransform(coordinate: Coordinate, ref: React.RefObject<HTMLElement>): {
   left: number,
   top: number

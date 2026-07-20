@@ -1,14 +1,14 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
 
+@custom-variant dark (&:where(.dark, .dark *));
 :root {
   --color-primary: #28a745;
   --color-secondary: #ffc107;
   --color-tertiary: #f8312f;
   --color-quaternary: #343a40;
 
-  --text-color: #ffffff
+  --text-color: #ffffff;
   --font-size: 14px;
 }
 
@@ -22,7 +22,6 @@
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
 }
-
 
 /* For WebKit based browsers */
 ::-webkit-scrollbar {
@@ -48,21 +47,30 @@
 }
 
 @layer base {
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
   h2 {
-    @apply mb-4 mt-2 text-3xl font-bold leading-tight tracking-tighter text-zinc-700 dark:text-zinc-300;
+    @apply mb-4 mt-2 text-3xl font-bold leading-tight text-zinc-700 dark:text-zinc-300;
   }
 
   h3 {
-    @apply mb-4 mt-2 text-xl font-semibold leading-snug tracking-tight text-zinc-700 dark:text-zinc-300;
+    @apply mb-4 mt-2 text-xl font-semibold leading-snug text-zinc-700 dark:text-zinc-300;
   }
 
   p {
-    @apply pb-4 leading-relaxed tracking-normal text-zinc-600 last-of-type:pb-0 dark:text-zinc-400;
+    @apply pb-4 leading-relaxed text-zinc-600 last-of-type:pb-0 dark:text-zinc-400;
   }
 }
 
 .icon {
-  marginRight: 12px;
+  margin-right: 12px;
   font-size: 20px;
   color: #023e8a;
   cursor: pointer;

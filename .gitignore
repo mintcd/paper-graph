@@ -14,9 +14,12 @@
 /.next/
 /test
 /out/
+dev-server.err.log
+dev-server.out.log
 
 # production
 /build
+dist
 
 # misc
 .DS_Store
